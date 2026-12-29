@@ -178,8 +178,13 @@ function paint(ctx, card) {
     ctx.font = font(400, 28)
     return wrap(ctx, card.passive.message, pInnerW)
   })()
-  // Offsets below: title 62, monthly value baseline ~150, longevity 208, message from 274 in 40px steps.
-  const pH = 234 + pMessageLines.length * 40 + 44
+  const extraLines = (() => {
+    ctx.font = font(400, 26)
+    return (card.passive.extra ?? []).flatMap((text) => wrap(ctx, text, pInnerW))
+  })()
+  // Offsets: title 62, monthly value ~150, longevity 208, extra lines in 34px steps from 242,
+  // then the message in 40px steps.
+  const pH = 234 + extraLines.length * 34 + pMessageLines.length * 40 + 44
   panel(pTop, pH)
 
   ctx.fillStyle = c.muted
@@ -198,6 +203,13 @@ function paint(ctx, card) {
         : c.text
   ctx.font = font(700, 30)
   ctx.fillText(card.passive.longevity, innerX, by)
+
+  ctx.fillStyle = c.muted
+  ctx.font = font(400, 26)
+  for (const line of extraLines) {
+    by += 34
+    ctx.fillText(line, innerX, by)
+  }
   by += 26
 
   ctx.fillStyle = c.muted

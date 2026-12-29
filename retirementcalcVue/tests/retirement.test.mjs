@@ -8,6 +8,8 @@ import {
   computeProjection,
   computePassiveIncome,
   burgerCosts,
+  runOutAge,
+  monthsUntilDepleted,
 } from '../src/utils/retirement.js'
 
 const close = (actual, expected, eps = 1e-6) =>
@@ -108,4 +110,52 @@ test('burgerCosts: 1993 RM5 burger at 3% inflation', () => {
   const { currentBurgerCost, futureBurgerCost } = burgerCosts(33, 10)
   close(currentBurgerCost, 5 * Math.pow(1.03, 33))
   close(futureBurgerCost, currentBurgerCost * Math.pow(1.03, 10))
+})
+
+test('indexed withdrawals: same first-year amount runs out sooner than flat ones', () => {
+  const out = computePassiveIncome({ netWorth: 1_000_000, realNetWorth: 1, ratePercent: 4, withdrawal: 10_000, years: 0 })
+  assert.equal(out.principalYears, 10)
+  assert.ok(out.indexedPrincipalYears > 0)
+  assert.ok(out.indexedPrincipalYears < out.principalYears, `${out.indexedPrincipalYears} should be < ${out.principalYears}`)
+})
+
+test('indexed withdrawals: a flat amount that interest covers can still outlast the cap when it rises', () => {
+  // Flat RM3,000 is covered by interest (never runs out), but rising 3% a year it
+  // lasts past the 100-year cap at this balance.
+  const out = computePassiveIncome({ netWorth: 2_582_637.80, realNetWorth: 1, ratePercent: 4, withdrawal: 3000, years: 30 })
+  assert.equal(out.sustainable, true)
+  assert.equal(out.principalYears, Infinity)
+  assert.equal(out.indexedCapped, true)
+  assert.equal(out.indexedPrincipalYears, 100)
+})
+
+test('monthsUntilDepleted (indexed) matches a direct year-by-year loop', () => {
+  const P = 1_500_000, rate = 4, W = 6000
+  const r = rate / 100 / 12
+  let bal = P, m = 0
+  while (bal > 0 && m < 1200) {
+    bal = bal * (1 + r) - W * Math.pow(1.03, Math.floor(m / 12))
+    m++
+  }
+  const got = monthsUntilDepleted({ principal: P, annualRatePercent: rate, withdrawal: W, indexed: true })
+  assert.equal(got.months, m)
+  assert.equal(got.capped, false)
+})
+
+test('zero withdrawal never runs out, flat or indexed', () => {
+  const out = computePassiveIncome({ netWorth: 500_000, realNetWorth: 300_000, ratePercent: 4, withdrawal: 0, years: 20 })
+  assert.equal(out.principalYears, Infinity)
+  assert.equal(out.indexedPrincipalYears, Infinity)
+})
+
+test('runOutAge: retirement age plus years of withdrawals', () => {
+  assert.equal(runOutAge(50, 45), 95)
+  assert.equal(runOutAge(50, 0), 50)
+  assert.equal(runOutAge(0, 45), null)
+  assert.equal(runOutAge(50, Infinity), null)
+})
+
+test('todayValueOfWithdrawal discounts the first-year amount by inflation', () => {
+  const out = computePassiveIncome({ netWorth: 1, realNetWorth: 1, ratePercent: 4, withdrawal: 3000, years: 30 })
+  close(out.todayValueOfWithdrawal, 3000 / Math.pow(1.03, 30))
 })

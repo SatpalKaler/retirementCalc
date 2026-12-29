@@ -165,7 +165,9 @@
           <v-col cols="12" sm="6">
             <v-text-field
               v-model="form.monthlyWithdrawal"
-              :label="`Monthly withdrawal (${form.currency})`"
+              :label="`Monthly withdrawal in first retirement year (${form.currency})`"
+              :hint="withdrawalHint"
+              persistent-hint
               inputmode="decimal"
               autocomplete="off"
               v-bind="fieldProps"
@@ -182,9 +184,10 @@
             </span>
           </div>
           <div class="rc-stat">
-            <span class="rc-stat-label">Principal longevity</span>
+            <span class="rc-stat-label">Money runs out</span>
             <span class="rc-stat-value" :class="longevityClass">{{ longevityText }}</span>
             <span class="rc-stat-sub">{{ longevitySub }}</span>
+            <span class="rc-stat-alt">{{ indexedLine }}</span>
           </div>
         </div>
 
@@ -267,6 +270,7 @@ import {
   computeProjection,
   computePassiveIncome,
   burgerCosts,
+  runOutAge,
 } from '@/utils/retirement'
 import { renderProjectionJpeg, downloadBlob } from '@/utils/exportJpeg'
 
@@ -326,15 +330,47 @@ const format = (value) => `${form.currency}${Number(value).toLocaleString(undefi
   maximumFractionDigits: 2,
 })}`
 
-// Passive income copy. Wording is unchanged from the original calculator.
-const longevityText = computed(() => (
-  passive.value.sustainable ? 'Indefinite' : `${passive.value.principalYears} years`
+// Passive income. The entered withdrawal is the nominal monthly amount in the first
+// retirement year; the card and hint also show what that is in today's money.
+const withdrawalAmount = computed(() => toNumber(form.monthlyWithdrawal))
+const ageAt = (yearsOfWithdrawals) => runOutAge(form.retirementAge, yearsOfWithdrawals)
+
+const withdrawalHint = computed(() => (
+  `Today's money: ${format(passive.value.todayValueOfWithdrawal)} a month, at ${inflationPercent}% inflation`
 ))
-const longevitySub = computed(() => (
-  passive.value.sustainable
-    ? 'Your principal remains intact'
-    : `Withdrawing ${format(toNumber(form.monthlyWithdrawal))} monthly`
-))
+
+const longevityText = computed(() => {
+  const p = passive.value
+  if (p.sustainable) return 'Indefinite'
+  if (p.flatCapped) return '100+ years'
+  const age = ageAt(p.principalYears)
+  return age === null ? `${p.principalYears} years` : `Age ${age}`
+})
+const longevitySub = computed(() => {
+  const p = passive.value
+  if (p.sustainable) return `Interest covers ${format(withdrawalAmount.value)} a month, flat`
+  const span = p.flatCapped ? 'Over 100' : `${p.principalYears}`
+  return `${span} years of ${format(withdrawalAmount.value)} a month, flat`
+})
+
+// If the withdrawal rises with inflation each year, the same first-year amount runs out sooner.
+const indexedLine = computed(() => {
+  const p = passive.value
+  const rise = `If withdrawals rise ${inflationPercent}% a year`
+  if (p.indexedPrincipalYears === Infinity) return `${rise}: never runs out`
+  if (p.indexedCapped) return `${rise}: lasts over 100 years`
+  const age = ageAt(p.indexedPrincipalYears)
+  return age === null
+    ? `${rise}: runs out after ${p.indexedPrincipalYears} years`
+    : `${rise}: runs out at age ${age}, after ${p.indexedPrincipalYears} years`
+})
+/** "at age 95, after 45 years" / "after 45 years" / "after more than 100 years" */
+function runOutDescription(years, capped) {
+  if (capped) return 'after more than 100 years'
+  const age = ageAt(years)
+  return age === null ? `after ${years} years` : `at age ${age}, after ${years} years`
+}
+
 const longevityClass = computed(() => {
   const p = passive.value
   if (p.sustainable || p.principalYears > 30) return 'rc-good'
@@ -357,10 +393,13 @@ const passiveMessage = computed(() => {
     return `Living off interest alone, you can withdraw up to ${format(p.monthlyIncome)} monthly without depleting your principal. This is equivalent to ${format(p.realMonthlyIncome)} in today's value.`
   }
   const todayValue = format(p.todayValueOfWithdrawal)
-  if (p.principalYears > 30) {
-    return `At your desired withdrawal rate of ${format(withdrawal)} monthly, your principal will last over 30 years. Note that this withdrawal amount would be equivalent to ${todayValue} in today's dollars.`
+  const tail = `Note that this withdrawal amount would be equivalent to ${todayValue} in today's dollars.`
+  if (p.flatCapped) {
+    return `At your desired withdrawal rate of ${format(withdrawal)} monthly, your principal will last more than 100 years. ${tail}`
   }
-  return `At your desired withdrawal rate of ${format(withdrawal)} monthly, your principal will be depleted in approximately ${p.principalYears} years. Note that this withdrawal amount would be equivalent to ${todayValue} in today's dollars.`
+  const age = ageAt(p.principalYears)
+  const when = age === null ? '' : `, around age ${age}`
+  return `At your desired withdrawal rate of ${format(withdrawal)} monthly, your principal will be depleted in approximately ${p.principalYears} years${when}. ${tail}`
 })
 
 const assumptions = {
@@ -465,7 +504,13 @@ function buildCard() {
     passive: {
       title: `Passive income at ${toNumber(form.passiveRate)}% a year`,
       monthlyValue: `${format(pa.monthlyIncome)} a month`,
-      longevity: `Principal lasts: ${pa.sustainable ? 'Indefinite' : `${pa.principalYears} years`}`,
+      longevity: pa.sustainable
+        ? 'Money lasts indefinitely'
+        : `Money runs out ${runOutDescription(pa.principalYears, pa.flatCapped)}`,
+      extra: [
+        `Withdrawal of ${format(withdrawalAmount.value)} a month is about ${format(pa.todayValueOfWithdrawal)} in today's money`,
+        indexedLine.value,
+      ],
       statusColor: passiveStatusColor.value,
       message: passiveMessage.value,
     },
@@ -648,6 +693,15 @@ async function saveAsJpeg() {
   grid-template-columns: 1fr;
   gap: 12px;
   margin: 20px 0;
+}
+
+.rc-stat-alt {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(var(--v-theme-on-surface), 0.8);
 }
 
 /* Theme colours, so the status text keeps its contrast on light and dark backgrounds. */
