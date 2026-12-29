@@ -175,16 +175,15 @@
 
         <div class="rc-stats">
           <div class="rc-stat">
-            <span class="rc-stat-label">Inflation-adjusted monthly income</span>
-            <span class="rc-stat-value rc-stat-main">{{ format(passive.realMonthlyIncome) }}</span>
+            <span class="rc-stat-label">Inflation-adjusted monthly withdrawal</span>
+            <span class="rc-stat-value rc-stat-main">{{ format(passive.todayValueOfWithdrawal) }}</span>
             <span class="rc-stat-sub">
-              You will have {{ format(passive.monthlyIncome) }} every month, but it will be worth {{ format(passive.realMonthlyIncome) }} when adjusted for inflation. This is your actual purchasing power.
+              You will be withdrawing {{ format(withdrawalAmount) }} every month, but it will be worth {{ format(passive.todayValueOfWithdrawal) }} when adjusted for inflation. This is your actual purchasing power.
             </span>
           </div>
           <div class="rc-stat">
             <span class="rc-stat-label">Money runs out</span>
             <span class="rc-stat-value" :class="longevityClass">{{ longevityText }}</span>
-            <span class="rc-stat-sub">{{ longevitySub }}</span>
           </div>
         </div>
 
@@ -337,12 +336,6 @@ const longevityText = computed(() => {
   const age = ageAt(p.principalYears)
   return age === null ? `${p.principalYears} years` : `Age ${age}`
 })
-const longevitySub = computed(() => {
-  const p = passive.value
-  if (p.sustainable) return `Interest covers ${format(withdrawalAmount.value)} a month, flat`
-  const span = p.flatCapped ? 'Over 100' : `${p.principalYears}`
-  return `${span} years of ${format(withdrawalAmount.value)} a month, flat`
-})
 
 /** "at age 95, after 45 years" / "after 45 years" / "after more than 100 years" */
 function runOutDescription(years, capped) {
@@ -462,13 +455,13 @@ function buildCard() {
       investments: format(p.investments),
     },
     passive: {
-      title: `Passive income at ${toNumber(form.passiveRate)}% a year`,
-      monthlyValue: `${format(pa.realMonthlyIncome)} a month`,
+      title: 'Inflation-adjusted monthly withdrawal',
+      monthlyValue: `${format(pa.todayValueOfWithdrawal)} a month`,
       longevity: pa.sustainable
         ? 'Money lasts indefinitely'
         : `Money runs out ${runOutDescription(pa.principalYears, pa.flatCapped)}`,
       extra: [
-        `You will have ${format(pa.monthlyIncome)} every month, but it will be worth ${format(pa.realMonthlyIncome)} when adjusted for inflation. This is your actual purchasing power.`,
+        `You will be withdrawing ${format(withdrawalAmount.value)} every month, but it will be worth ${format(pa.todayValueOfWithdrawal)} when adjusted for inflation. This is your actual purchasing power.`,
       ],
       statusColor: passiveStatusColor.value,
     },
