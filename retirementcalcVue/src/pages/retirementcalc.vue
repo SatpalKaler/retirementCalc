@@ -178,15 +178,15 @@
             <div class="rc-figure-pair">
               <div class="rc-figure">
                 <span class="rc-stat-label">Inflation-adjusted</span>
-                <span class="rc-figure-main">{{ format(passive.todayValueOfWithdrawal) }}</span>
+                <span class="rc-figure-main">{{ format(shownReal) }}</span>
               </div>
               <div class="rc-figure">
                 <span class="rc-stat-label">Nominal</span>
-                <span class="rc-figure-nominal">{{ format(withdrawalAmount) }}</span>
+                <span class="rc-figure-nominal">{{ format(shownNominal) }}</span>
               </div>
             </div>
             <p class="rc-caption">
-              You will be withdrawing {{ format(withdrawalAmount) }} every month, but it will be worth {{ format(passive.todayValueOfWithdrawal) }} when adjusted for inflation.
+              {{ passiveSentence }}
               <button type="button" class="rc-link" @click="openInflationPanel">(How inflation works)</button>
             </p>
           </div>
@@ -335,6 +335,21 @@ const format = (value) => `${form.currency}${Number(value).toLocaleString(undefi
 // Passive income. The entered withdrawal is the nominal monthly amount in the first
 // retirement year; the card and hint also show what that is in today's money.
 const withdrawalAmount = computed(() => toNumber(form.monthlyWithdrawal))
+
+// With no withdrawal entered, show the most you can take indefinitely (interest only).
+// Once a withdrawal is entered, show that amount and what it is worth in today's money.
+const hasWithdrawal = computed(() => withdrawalAmount.value > 0)
+const shownNominal = computed(() => (
+  hasWithdrawal.value ? withdrawalAmount.value : passive.value.monthlyIncome
+))
+const shownReal = computed(() => (
+  hasWithdrawal.value ? passive.value.todayValueOfWithdrawal : passive.value.realMonthlyIncome
+))
+const passiveSentence = computed(() => (
+  hasWithdrawal.value
+    ? `You will be withdrawing ${format(shownNominal.value)} every month, but it will be worth ${format(shownReal.value)} when adjusted for inflation.`
+    : `You can withdraw up to ${format(shownNominal.value)} every month without touching your principal, worth ${format(shownReal.value)} when adjusted for inflation.`
+))
 const ageAt = (yearsOfWithdrawals) => runOutAge(form.retirementAge, yearsOfWithdrawals)
 
 
@@ -474,12 +489,12 @@ function buildCard() {
     },
     passive: {
       title: 'Inflation-adjusted monthly withdrawal',
-      monthlyValue: `${format(pa.todayValueOfWithdrawal)} a month`,
+      monthlyValue: `${format(shownReal.value)} a month`,
       longevity: pa.sustainable
         ? 'Money lasts indefinitely'
         : `Money runs out ${runOutDescription(pa.principalYears, pa.flatCapped)}`,
       extra: [
-        `You will be withdrawing ${format(withdrawalAmount.value)} every month, but it will be worth ${format(pa.todayValueOfWithdrawal)} when adjusted for inflation. This is your actual purchasing power.`,
+        passiveSentence.value,
       ],
       statusColor: passiveStatusColor.value,
     },
