@@ -174,17 +174,12 @@ function paint(ctx, card) {
   // Passive income
   const pTop = y
   const pInnerW = CONTENT_WIDTH - 96
-  const pMessageLines = (() => {
-    ctx.font = font(400, 28)
-    return wrap(ctx, card.passive.message, pInnerW)
-  })()
   const extraLines = (() => {
     ctx.font = font(400, 26)
     return (card.passive.extra ?? []).flatMap((text) => wrap(ctx, text, pInnerW))
   })()
-  // Offsets: title 62, monthly value ~150, longevity 208, extra lines in 34px steps from 242,
-  // then the message in 40px steps.
-  const pH = 234 + extraLines.length * 34 + pMessageLines.length * 40 + 44
+  // Offsets: title 62, monthly value ~150, longevity 208, extra lines in 34px steps from 242.
+  const pH = 252 + extraLines.length * 34
   panel(pTop, pH)
 
   ctx.fillStyle = c.muted
@@ -208,14 +203,6 @@ function paint(ctx, card) {
   ctx.font = font(400, 26)
   for (const line of extraLines) {
     by += 34
-    ctx.fillText(line, innerX, by)
-  }
-  by += 26
-
-  ctx.fillStyle = c.muted
-  ctx.font = font(400, 28)
-  for (const line of pMessageLines) {
-    by += 40
     ctx.fillText(line, innerX, by)
   }
   y = pTop + pH + 40

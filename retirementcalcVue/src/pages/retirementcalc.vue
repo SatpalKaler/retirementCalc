@@ -177,10 +177,10 @@
 
         <div class="rc-stats">
           <div class="rc-stat">
-            <span class="rc-stat-label">Monthly interest income</span>
-            <span class="rc-stat-value">{{ format(passive.monthlyIncome) }}</span>
+            <span class="rc-stat-label">Monthly interest income, today's money</span>
+            <span class="rc-stat-value rc-stat-main">{{ format(passive.realMonthlyIncome) }}</span>
             <span class="rc-stat-sub">
-              Based on {{ toNumber(form.passiveRate) }}% a year on {{ format(projection.netWorth) }}
+              Nominal {{ format(passive.monthlyIncome) }} a month at retirement, at {{ toNumber(form.passiveRate) }}% a year
             </span>
           </div>
           <div class="rc-stat">
@@ -191,9 +191,6 @@
           </div>
         </div>
 
-        <v-alert :type="passiveAlertType" variant="tonal" density="comfortable" class="rc-alert">
-          {{ passiveMessage }}
-        </v-alert>
       </section>
 
       <!-- 4. Explanations -->
@@ -377,29 +374,9 @@ const longevityClass = computed(() => {
   if (p.principalYears > 15) return 'rc-warn'
   return 'rc-bad'
 })
-const passiveAlertType = computed(() => {
-  const p = passive.value
-  if (p.sustainable) return 'success'
-  return p.principalYears > 20 ? 'info' : 'warning'
-})
 const passiveStatusColor = computed(() => {
   const c = longevityClass.value
   return c === 'rc-good' ? 'good' : c === 'rc-warn' ? 'warn' : 'bad'
-})
-const passiveMessage = computed(() => {
-  const p = passive.value
-  const withdrawal = toNumber(form.monthlyWithdrawal)
-  if (p.sustainable) {
-    return `Living off interest alone, you can withdraw up to ${format(p.monthlyIncome)} monthly without depleting your principal. This is equivalent to ${format(p.realMonthlyIncome)} in today's value.`
-  }
-  const todayValue = format(p.todayValueOfWithdrawal)
-  const tail = `Note that this withdrawal amount would be equivalent to ${todayValue} in today's dollars.`
-  if (p.flatCapped) {
-    return `At your desired withdrawal rate of ${format(withdrawal)} monthly, your principal will last more than 100 years. ${tail}`
-  }
-  const age = ageAt(p.principalYears)
-  const when = age === null ? '' : `, around age ${age}`
-  return `At your desired withdrawal rate of ${format(withdrawal)} monthly, your principal will be depleted in approximately ${p.principalYears} years${when}. ${tail}`
 })
 
 const assumptions = {
@@ -503,16 +480,16 @@ function buildCard() {
     },
     passive: {
       title: `Passive income at ${toNumber(form.passiveRate)}% a year`,
-      monthlyValue: `${format(pa.monthlyIncome)} a month`,
+      monthlyValue: `${format(pa.realMonthlyIncome)} a month`,
       longevity: pa.sustainable
         ? 'Money lasts indefinitely'
         : `Money runs out ${runOutDescription(pa.principalYears, pa.flatCapped)}`,
       extra: [
+        `In today's money. Nominal ${format(pa.monthlyIncome)} a month at retirement`,
         `Withdrawal of ${format(withdrawalAmount.value)} a month is about ${format(pa.todayValueOfWithdrawal)} in today's money`,
         indexedLine.value,
       ],
       statusColor: passiveStatusColor.value,
-      message: passiveMessage.value,
     },
     footerLine: `retirementcalc.vercel.app \u00B7 ${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`,
     generatedOn: now,
@@ -693,6 +670,12 @@ async function saveAsJpeg() {
   grid-template-columns: 1fr;
   gap: 12px;
   margin: 20px 0;
+}
+
+.rc-stat-main {
+  font-size: 2rem;
+  line-height: 1.15;
+  color: rgb(var(--v-theme-primary));
 }
 
 .rc-stat-alt {
