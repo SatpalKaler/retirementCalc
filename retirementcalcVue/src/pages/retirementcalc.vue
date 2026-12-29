@@ -389,7 +389,7 @@ const passiveStatusColor = computed(() => {
 })
 
 const assumptions = {
-  'Retirement account annual return': '5%',
+  'Retirement account annual return': '5.5%',
   'Investment annual return': '10%',
   'Inflation rate (past & future)': `${inflationPercent}%`,
   'Compounding frequency': 'Monthly',

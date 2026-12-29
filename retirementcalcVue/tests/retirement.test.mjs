@@ -33,7 +33,7 @@ test('futureValue matches the closed-form compound interest formula', () => {
 })
 
 test('deflate divides by (1 + inflation)^years', () => {
-  close(deflate(1030, 1), 1000)
+  close(deflate(1000 * (1 + RATES.inflationAnnual), 1), 1000)
   close(deflate(1000, 0), 1000)
 })
 
@@ -106,10 +106,10 @@ test('passive income: empty principal with a withdrawal depletes immediately', (
   assert.equal(out.principalYears, 0)
 })
 
-test('burgerCosts: 1993 RM5 burger at 3% inflation', () => {
+test('burgerCosts: 1993 RM5 burger at the app inflation rate', () => {
   const { currentBurgerCost, futureBurgerCost } = burgerCosts(33, 10)
-  close(currentBurgerCost, 5 * Math.pow(1.03, 33))
-  close(futureBurgerCost, currentBurgerCost * Math.pow(1.03, 10))
+  close(currentBurgerCost, 5 * Math.pow(1 + RATES.inflationAnnual, 33))
+  close(futureBurgerCost, currentBurgerCost * Math.pow(1 + RATES.inflationAnnual, 10))
 })
 
 test('indexed withdrawals: same first-year amount runs out sooner than flat ones', () => {
@@ -120,8 +120,8 @@ test('indexed withdrawals: same first-year amount runs out sooner than flat ones
 })
 
 test('indexed withdrawals: a flat amount that interest covers can still outlast the cap when it rises', () => {
-  // Flat RM3,000 is covered by interest (never runs out), but rising 3% a year it
-  // lasts past the 100-year cap at this balance.
+  // Flat RM3,000 is covered by interest (never runs out), but rising with inflation it
+  // lasts past the 100-year cap at this balance (holds at 2.5% inflation too).
   const out = computePassiveIncome({ netWorth: 2_582_637.80, realNetWorth: 1, ratePercent: 4, withdrawal: 3000, years: 30 })
   assert.equal(out.sustainable, true)
   assert.equal(out.principalYears, Infinity)
@@ -134,7 +134,7 @@ test('monthsUntilDepleted (indexed) matches a direct year-by-year loop', () => {
   const r = rate / 100 / 12
   let bal = P, m = 0
   while (bal > 0 && m < 1200) {
-    bal = bal * (1 + r) - W * Math.pow(1.03, Math.floor(m / 12))
+    bal = bal * (1 + r) - W * Math.pow(1 + RATES.inflationAnnual, Math.floor(m / 12))
     m++
   }
   const got = monthsUntilDepleted({ principal: P, annualRatePercent: rate, withdrawal: W, indexed: true })
@@ -157,5 +157,5 @@ test('runOutAge: retirement age plus years of withdrawals', () => {
 
 test('todayValueOfWithdrawal discounts the first-year amount by inflation', () => {
   const out = computePassiveIncome({ netWorth: 1, realNetWorth: 1, ratePercent: 4, withdrawal: 3000, years: 30 })
-  close(out.todayValueOfWithdrawal, 3000 / Math.pow(1.03, 30))
+  close(out.todayValueOfWithdrawal, 3000 / Math.pow(1 + RATES.inflationAnnual, 30))
 })

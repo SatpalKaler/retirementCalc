@@ -4,9 +4,9 @@
  */
 
 export const RATES = Object.freeze({
-  retirementAccountAnnual: 0.05,
+  retirementAccountAnnual: 0.055,
   investmentAnnual: 0.10,
-  inflationAnnual: 0.03,
+  inflationAnnual: 0.025,
   compoundingPerYear: 12,
   defaultPassiveRatePercent: 4.0,
   burgerCost1993: 5.0,
@@ -143,7 +143,7 @@ export function runOutAge(retirementAge, yearsOfWithdrawals) {
   return age + yearsOfWithdrawals
 }
 
-/** Burger in today's money vs the 1993 price, using the same 3% inflation. */
+/** Burger in today's money vs the 1993 price, using the same inflation rate. */
 export function burgerCosts(yearsSince1993, yearsToRetirement) {
   const currentBurgerCost = RATES.burgerCost1993 * Math.pow(1 + RATES.inflationAnnual, yearsSince1993)
   const futureBurgerCost = currentBurgerCost * Math.pow(1 + RATES.inflationAnnual, yearsToRetirement)
