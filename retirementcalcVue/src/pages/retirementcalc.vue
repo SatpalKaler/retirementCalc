@@ -166,8 +166,6 @@
             <v-text-field
               v-model="form.monthlyWithdrawal"
               :label="`Monthly withdrawal in first retirement year (${form.currency})`"
-              :hint="withdrawalHint"
-              persistent-hint
               inputmode="decimal"
               autocomplete="off"
               v-bind="fieldProps"
@@ -187,7 +185,6 @@
             <span class="rc-stat-label">Money runs out</span>
             <span class="rc-stat-value" :class="longevityClass">{{ longevityText }}</span>
             <span class="rc-stat-sub">{{ longevitySub }}</span>
-            <span class="rc-stat-alt">{{ indexedLine }}</span>
           </div>
         </div>
 
@@ -332,9 +329,6 @@ const format = (value) => `${form.currency}${Number(value).toLocaleString(undefi
 const withdrawalAmount = computed(() => toNumber(form.monthlyWithdrawal))
 const ageAt = (yearsOfWithdrawals) => runOutAge(form.retirementAge, yearsOfWithdrawals)
 
-const withdrawalHint = computed(() => (
-  `Today's money: ${format(passive.value.todayValueOfWithdrawal)} a month, at ${inflationPercent}% inflation`
-))
 
 const longevityText = computed(() => {
   const p = passive.value
@@ -350,17 +344,6 @@ const longevitySub = computed(() => {
   return `${span} years of ${format(withdrawalAmount.value)} a month, flat`
 })
 
-// If the withdrawal rises with inflation each year, the same first-year amount runs out sooner.
-const indexedLine = computed(() => {
-  const p = passive.value
-  const rise = `If withdrawals rise ${inflationPercent}% a year`
-  if (p.indexedPrincipalYears === Infinity) return `${rise}: never runs out`
-  if (p.indexedCapped) return `${rise}: lasts over 100 years`
-  const age = ageAt(p.indexedPrincipalYears)
-  return age === null
-    ? `${rise}: runs out after ${p.indexedPrincipalYears} years`
-    : `${rise}: runs out at age ${age}, after ${p.indexedPrincipalYears} years`
-})
 /** "at age 95, after 45 years" / "after 45 years" / "after more than 100 years" */
 function runOutDescription(years, capped) {
   if (capped) return 'after more than 100 years'
@@ -486,8 +469,6 @@ function buildCard() {
         : `Money runs out ${runOutDescription(pa.principalYears, pa.flatCapped)}`,
       extra: [
         `In today's money. Nominal ${format(pa.monthlyIncome)} a month at retirement`,
-        `Withdrawal of ${format(withdrawalAmount.value)} a month is about ${format(pa.todayValueOfWithdrawal)} in today's money`,
-        indexedLine.value,
       ],
       statusColor: passiveStatusColor.value,
     },
@@ -676,15 +657,6 @@ async function saveAsJpeg() {
   font-size: 2rem;
   line-height: 1.15;
   color: rgb(var(--v-theme-primary));
-}
-
-.rc-stat-alt {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: rgba(var(--v-theme-on-surface), 0.8);
 }
 
 /* Theme colours, so the status text keeps its contrast on light and dark backgrounds. */
