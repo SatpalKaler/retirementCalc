@@ -175,10 +175,10 @@
 
         <div class="rc-stats">
           <div class="rc-stat">
-            <span class="rc-stat-label">Monthly interest income, today's money</span>
+            <span class="rc-stat-label">Inflation-adjusted monthly income</span>
             <span class="rc-stat-value rc-stat-main">{{ format(passive.realMonthlyIncome) }}</span>
             <span class="rc-stat-sub">
-              Nominal {{ format(passive.monthlyIncome) }} a month at retirement, at {{ toNumber(form.passiveRate) }}% a year
+              You will have {{ format(passive.monthlyIncome) }} every month, but it will be worth {{ format(passive.realMonthlyIncome) }} when adjusted for inflation. This is your actual purchasing power.
             </span>
           </div>
           <div class="rc-stat">
@@ -468,7 +468,7 @@ function buildCard() {
         ? 'Money lasts indefinitely'
         : `Money runs out ${runOutDescription(pa.principalYears, pa.flatCapped)}`,
       extra: [
-        `In today's money. Nominal ${format(pa.monthlyIncome)} a month at retirement`,
+        `You will have ${format(pa.monthlyIncome)} every month, but it will be worth ${format(pa.realMonthlyIncome)} when adjusted for inflation. This is your actual purchasing power.`,
       ],
       statusColor: passiveStatusColor.value,
     },
