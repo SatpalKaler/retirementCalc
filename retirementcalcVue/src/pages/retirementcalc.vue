@@ -173,15 +173,24 @@
           </v-col>
         </v-row>
 
-        <div class="rc-stats">
-          <div class="rc-stat">
-            <span class="rc-stat-label">Inflation-adjusted monthly withdrawal</span>
-            <span class="rc-stat-value rc-stat-main">{{ format(passive.todayValueOfWithdrawal) }}</span>
-            <span class="rc-stat-sub">
-              You will be withdrawing {{ format(withdrawalAmount) }} every month, but it will be worth {{ format(passive.todayValueOfWithdrawal) }} when adjusted for inflation. This is your actual purchasing power.
-            </span>
+        <div class="rc-passive-results">
+          <div class="rc-stat rc-stat-wide">
+            <div class="rc-figure-pair">
+              <div class="rc-figure">
+                <span class="rc-stat-label">Inflation-adjusted</span>
+                <span class="rc-figure-main">{{ format(passive.todayValueOfWithdrawal) }}</span>
+              </div>
+              <div class="rc-figure">
+                <span class="rc-stat-label">Nominal</span>
+                <span class="rc-figure-nominal">{{ format(withdrawalAmount) }}</span>
+              </div>
+            </div>
+            <p class="rc-caption">
+              You will be withdrawing {{ format(withdrawalAmount) }} every month, but it will be worth {{ format(passive.todayValueOfWithdrawal) }} when adjusted for inflation.
+              <button type="button" class="rc-link" @click="openInflationPanel">(How inflation works)</button>
+            </p>
           </div>
-          <div class="rc-stat">
+          <div class="rc-stat rc-stat-wide">
             <span class="rc-stat-label">Money runs out</span>
             <span class="rc-stat-value" :class="longevityClass">{{ longevityText }}</span>
           </div>
@@ -190,8 +199,8 @@
       </section>
 
       <!-- 4. Explanations -->
-      <v-expansion-panels variant="accordion" class="rc-panels">
-        <v-expansion-panel title="How inflation works" rounded="xl">
+      <v-expansion-panels v-model="openPanels" variant="accordion" class="rc-panels">
+        <v-expansion-panel id="how-inflation" title="How inflation works" rounded="xl">
           <v-expansion-panel-text>
             <InflationExplanation
               :years-since-1993="yearsSince1993"
@@ -253,7 +262,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useTheme } from 'vuetify'
 import InflationExplanation from '@/components/inflation.vue'
 import { THEME_STORAGE_KEY } from '@/plugins/vuetify'
@@ -336,6 +345,15 @@ const longevityText = computed(() => {
   const age = ageAt(p.principalYears)
   return age === null ? `${p.principalYears} years` : `Age ${age}`
 })
+
+// Index of the "How inflation works" panel in the accordion below.
+const openPanels = ref(null)
+const openInflationPanel = () => {
+  openPanels.value = 0
+  nextTick(() => {
+    document.getElementById('how-inflation')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  })
+}
 
 /** "at age 95, after 45 years" / "after 45 years" / "after more than 100 years" */
 function runOutDescription(years, capped) {
@@ -646,10 +664,63 @@ async function saveAsJpeg() {
   margin: 20px 0;
 }
 
-.rc-stat-main {
-  font-size: 2rem;
+.rc-passive-results {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.rc-stat-wide {
+  grid-column: 1 / -1;
+}
+
+.rc-figure-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+}
+
+.rc-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rc-figure-main {
+  font-size: clamp(1.25rem, 5vw, 2rem);
+  font-weight: 700;
   line-height: 1.15;
   color: rgb(var(--v-theme-primary));
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.rc-figure-nominal {
+  font-size: clamp(0.9375rem, 4vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.rc-caption {
+  margin: 12px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.rc-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: rgb(var(--v-theme-primary));
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Theme colours, so the status text keeps its contrast on light and dark backgrounds. */
