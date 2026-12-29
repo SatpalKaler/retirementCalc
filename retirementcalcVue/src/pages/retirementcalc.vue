@@ -249,23 +249,6 @@
         </v-expansion-panel>
       </v-expansion-panels>
 
-      <div class="rc-support">
-        <v-btn
-          color="primary"
-          variant="tonal"
-          size="large"
-          prepend-icon="mdi-coffee"
-          @click="showKofiModal = true"
-        >
-          Support this creator
-        </v-btn>
-      </div>
-
-      <KofiModal
-        v-model="showKofiModal"
-        @close="showKofiModal = false"
-      />
-
       <v-snackbar v-model="snackbar.show" :color="snackbar.color" location="bottom" :timeout="3500">
         {{ snackbar.text }}
       </v-snackbar>
@@ -277,7 +260,6 @@
 import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue'
 import { useTheme } from 'vuetify'
 import InflationExplanation from '@/components/inflation.vue'
-import KofiModal from '@/components/KofiModal.vue'
 import { THEME_STORAGE_KEY } from '@/plugins/vuetify'
 import {
   RATES,
@@ -511,7 +493,6 @@ async function saveAsJpeg() {
   }
 }
 
-const showKofiModal = ref(false)
 </script>
 
 <style scoped>
@@ -750,12 +731,6 @@ const showKofiModal = ref(false)
   background: rgba(var(--v-theme-on-surface), 0.06);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.rc-support {
-  display: flex;
-  justify-content: center;
-  margin: 24px 0 8px;
 }
 
 /* Text fields: 16px avoids iOS zooming on focus and keeps numbers tabular. */
