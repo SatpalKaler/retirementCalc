@@ -4,7 +4,19 @@
     <meta charset="UTF-8">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💰</text></svg>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Estimate your retirement net worth, adjusted for inflation, and your passive income. Save the result as a JPEG.">
+    <meta name="theme-color" content="#0E1116">
     <title>Retirement Calculator</title>
+    <style>
+      /* Paint the page colour before the app loads, so phones show no flash of the wrong theme. */
+      html, body { margin: 0; background: #0E1116; }
+      html[data-theme="light"], html[data-theme="light"] body { background: #F4F6F8; }
+    </style>
+    <script>
+      try {
+        if (localStorage.getItem('rc-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch (e) { /* storage blocked: keep the dark default */ }
+    </script>
   </head>
   <body>
     <div id="app"></div>
