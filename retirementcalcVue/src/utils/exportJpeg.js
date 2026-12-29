@@ -207,19 +207,7 @@ function paint(ctx, card) {
   }
   y = pTop + pH + 40
 
-  // Footer
-  ctx.fillStyle = c.muted
-  ctx.font = font(400, 24)
-  const footerLines = wrap(
-    ctx,
-    'Estimate only, not financial advice. Assumes 5% a year on the retirement account, 10% a year on investments, 3% inflation and monthly compounding. Passive income uses the rate shown above.',
-    CONTENT_WIDTH,
-  )
-  for (const line of footerLines) {
-    ctx.fillText(line, PADDING, y)
-    y += 34
-  }
-  y += 14
+  // Footer: site and date only
   ctx.fillStyle = c.accent
   ctx.font = font(700, 26)
   ctx.fillText(card.footerLine, PADDING, y)
